@@ -1,0 +1,29 @@
+version: 2
+updates:
+  # Shipped dependencies: a fix(deps) commit makes release-please propose a
+  # patch release, so the fix reaches users once the release PR is merged.
+  - package-ecosystem: gomod
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    commit-message: {prefix: "fix(deps)"}
+    groups:
+      go-dependencies:
+        patterns: ["*"]
+
+  # SHA-pinned; Dependabot rewrites the pin and the version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    commit-message: {prefix: "ci(deps)"}
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The distroless base image is pinned by digest in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    commit-message: {prefix: "fix(deps)"}

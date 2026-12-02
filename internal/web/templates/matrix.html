@@ -1,0 +1,45 @@
+{{define "content"}}
+<h1>Matrix <small>{{len .M.Clusters}} clusters, {{len .M.Matrix.Rows}} services{{if .M.MissingAll}}, <strong class="bad-text">{{.M.MissingAll}} expected missing</strong>{{else}}, nothing missing{{end}}</small></h1>
+{{if not .M.Clusters}}
+<p class="empty">No clusters are declared yet. Add them under <code>clusters:</code> in the configuration; endpoints that name an unknown cluster appear under <a href="/unassigned">Unassigned</a>.</p>
+{{else if not .M.Matrix.Rows}}
+<p class="empty">No endpoints have been found yet.</p>
+{{else}}
+<div class="legend" aria-label="Legend">
+  <span><span class="chip active">host</span> found</span>
+  <span><span class="badge new">new</span> added recently</span>
+  <span><span class="miss">✕ missing</span> expected but not found</span>
+  <span><span class="none">·</span> not expected</span>
+</div>
+<div class="scroll">
+<table class="matrix">
+  <thead>
+    <tr>
+      <th rowspan="2" class="svc" scope="col">Service</th>
+      {{range .M.Matrix.Groups}}<th colspan="{{.Span}}" class="group{{if eq .Label "retired"}} retired{{end}}" scope="colgroup">{{.Label}}</th>
+      {{end}}
+    </tr>
+    <tr>
+      {{range .M.Matrix.Columns}}<th class="cluster{{if .Retired}} retired{{end}}" scope="col" title="{{.Name}}"><span>{{.Title}}</span>{{if .Missing}} <em class="pill bad" title="{{.Missing}} expected services missing">{{.Missing}}</em>{{end}}</th>
+      {{end}}
+    </tr>
+  </thead>
+  <tbody>
+  {{range .M.Matrix.Rows}}
+    {{if .CategoryStart}}<tr class="cat"><th colspan="{{add (len $.M.Matrix.Columns) 1}}" scope="colgroup">{{.Category}}</th></tr>{{end}}
+    <tr>
+      <th scope="row" class="svc">{{template "svcname" .}}{{.Title}}</th>
+      {{range .Cells}}<td class="cell{{if .Retired}} retired{{end}}{{if .Missing}} missing{{end}}">
+        {{- if .Endpoints}}{{range .Endpoints}}<div>{{template "chip" .}}</div>{{end}}
+        {{- else if .Missing}}<span class="miss" title="Expected but not found">✕ missing</span>{{range .Removed}}<div>{{template "chip" .}}</div>{{end}}
+        {{- else if .Removed}}{{range .Removed}}<div>{{template "chip" .}}</div>{{end}}
+        {{- else}}<span class="none" aria-label="not expected">·</span>{{end -}}
+      </td>
+      {{end}}
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+{{end}}

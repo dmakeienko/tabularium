@@ -1,0 +1,6 @@
+Tabularium is starting as a single replica (SQLite has one writer).
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tabularium.fullname" . }} 8080:{{ .Values.service.port }}
+
+The configuration is mounted from the ConfigMap "{{ include "tabularium.configMapName" . }}" and reloaded
+without a restart. An invalid change is rejected and shown in the UI; the last good one stays active.

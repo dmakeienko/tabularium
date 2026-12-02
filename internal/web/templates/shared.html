@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1>Shared services <small>endpoints that do not belong to a single cluster</small></h1>
+{{if not .M.Shared}}
+<p class="empty">No shared services found. Services appear here when a rule matches a hostname without a cluster, or a static entry has no <code>cluster</code>.</p>
+{{end}}
+{{range .M.Shared}}
+<section>
+  <h2>{{.Category}}</h2>
+  <table class="plain">
+    <thead><tr><th scope="col">Service</th><th scope="col">Endpoint</th><th scope="col">Runs on</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+    {{range .Endpoints}}
+      <tr>
+        <th scope="row">{{template "svcname" .}}{{.ServiceTitle}}</th>
+        <td>{{template "chip" .}}</td>
+        <td>{{if .HostedOn}}<span class="tag">{{.HostedOn}}</span>{{else}}<span class="none">—</span>{{end}}</td>
+        <td class="muted">{{.Source}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+{{end}}

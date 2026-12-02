@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: tabularium
+
+# Tests already ran in CI; the release job only runs after they passed.
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: tabularium
+    main: ./cmd/tabularium
+    binary: tabularium
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # Commit time, not build time: the same commit yields identical binaries.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.CommitDate}}
+
+archives:
+  - id: tabularium
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - schema/config.schema.json
+      - examples/*.yaml
+
+checksum:
+  name_template: checksums.txt
+
+# release-please creates the GitHub release and writes its notes; GoReleaser
+# only attaches the artifacts to it. The JSON Schema is released on its own so
+# editors and CI can fetch it by tag.
+release:
+  mode: keep-existing
+  extra_files:
+    - glob: schema/config.schema.json
+
+# Keyless cosign signature of the checksums file, as one Sigstore bundle
+# (signature, certificate and transparency log entry in a single file).
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args: [sign-blob, "--bundle=${signature}", "${artifact}", --yes]
+
+# SBOM for every archive.
+sboms:
+  - artifacts: archive
+
+dockers_v2:
+  - id: image
+    images: [ghcr.io/dmakeienko/tabularium]
+    tags: ["{{ .Version }}", latest]
+    platforms: [linux/amd64, linux/arm64]
+    dockerfile: Dockerfile
+    labels:
+      org.opencontainers.image.title: tabularium
+      org.opencontainers.image.description: Read-only inventory of service endpoints across many clusters
+      org.opencontainers.image.source: https://github.com/dmakeienko/tabularium
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.licenses: MIT
+    sbom: true
+
+# Keyless cosign signature of every image.
+docker_signs:
+  - cmd: cosign
+    artifacts: images
+    output: true
+    args: [sign, --yes, "${artifact}@${digest}"]
+
+report_sizes: true
+
+# release-please writes the changelog and the GitHub release notes.
+changelog:
+  disable: true

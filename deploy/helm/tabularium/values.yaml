@@ -1,0 +1,97 @@
+# Tabularium keeps its state in SQLite, so it always runs as ONE replica in a
+# StatefulSet with a ReadWriteOnce volume. There is no replicaCount value.
+
+image:
+  repository: ghcr.io/dmakeienko/tabularium
+  # Defaults to the chart's appVersion. Pin a tag, or a digest, in production.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# The Tabularium configuration file (see docs/DESIGN.md and examples/).
+# It is mounted from a ConfigMap and reloaded without a restart.
+config: |
+  title: Tabularium
+
+# Use a ConfigMap you manage yourself instead (key: config.yaml). When set,
+# `config` above is ignored.
+existingConfigMap: ""
+
+# Secrets, such as the AD bind password, are mounted as files or exposed as
+# environment variables and referenced from the config (`password_file`,
+# `password_env`). Never put them in `config`.
+extraEnv: []
+extraEnvFrom: []
+extraVolumes: []
+extraVolumeMounts: []
+#   extraVolumes:
+#     - name: ad-password
+#       secret: {secretName: tabularium-ad}
+#   extraVolumeMounts:
+#     - {name: ad-password, mountPath: /secrets, readOnly: true}
+
+logFormat: json     # text or json
+logLevel: info
+
+persistence:
+  size: 1Gi
+  storageClass: ""
+  accessModes: [ReadWriteOnce]
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []          # e.g. [inventory.example.com]
+  tls: []
+
+# Gateway API alternative to ingress.
+httpRoute:
+  enabled: false
+  annotations: {}
+  hostnames: []      # e.g. [inventory.example.com]
+  parentRefs: []     # e.g. [{name: internal-gateway, namespace: gateway}]
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}
+
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}
+
+podAnnotations: {}
+podLabels: {}
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

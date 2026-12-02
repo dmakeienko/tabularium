@@ -1,0 +1,49 @@
+{{define "content"}}
+{{with .Data}}
+<h1>List</h1>
+<form class="filters" method="get" action="/list"
+      hx-get="/list" hx-trigger="input changed delay:250ms from:#q, change" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+  <label class="grow">Search <input id="q" type="search" name="q" value="{{.Filter.Q}}" placeholder="host, service, label…" autocomplete="off"></label>
+  <label>Cluster
+    <select name="cluster"><option value="">all</option><option value="-"{{if eq .Filter.Cluster "-"}} selected{{end}}>(none)</option>
+    {{range .Options.Clusters}}<option{{if eq . $.Data.Filter.Cluster}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <label>Service
+    <select name="service"><option value="">all</option>
+    {{range .Options.Services}}<option value="{{.Key}}"{{if eq .Key $.Data.Filter.Service}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>
+  <label>Category
+    <select name="category"><option value="">all</option>
+    {{range .Options.Categories}}<option{{if eq . $.Data.Filter.Category}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <label>Source
+    <select name="source"><option value="">all</option>
+    {{range .Options.Sources}}<option{{if eq . $.Data.Filter.Source}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <label>State
+    <select name="state"><option value="">all</option>
+    {{range .Options.States}}<option{{if eq . $.Data.Filter.State}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <label class="check"><input type="checkbox" name="unassigned" value="1"{{if .Filter.Unassigned}} checked{{end}}> unassigned only</label>
+  <noscript><button type="submit">Filter</button></noscript>
+</form>
+<div id="results">
+  <p class="toolbar">{{len .Endpoints}} of {{len $.M.Endpoints}} endpoints · <a href="/api/v1/endpoints?format=csv{{if .Query}}&amp;{{.Query}}{{end}}" download>Export CSV</a> · <a href="/api/v1/endpoints{{if .Query}}?{{.Query}}{{end}}">JSON</a></p>
+  {{if not .Endpoints}}<p class="empty">No endpoints match.</p>{{else}}
+  <div class="scroll">
+  <table class="plain">
+    <thead><tr><th scope="col">Endpoint</th><th scope="col">Service</th><th scope="col">Category</th><th scope="col">Cluster</th><th scope="col">Source</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
+    <tbody>
+    {{range .Endpoints}}
+      <tr>
+        <td>{{template "chip" .}}</td>
+        <td>{{template "svcname" .}}{{if .Service}}{{.ServiceTitle}}{{else}}<span class="none">—</span>{{end}}</td>
+        <td class="muted">{{.Category}}</td>
+        <td>{{if .Cluster}}{{.ClusterTitle}}{{else if .ClusterRaw}}<span class="tag warn" title="Not a declared cluster">{{.ClusterRaw}}</span>{{else if .HostedOn}}<span class="tag" title="Runs on">{{.HostedOn}}</span>{{else}}<span class="none">—</span>{{end}}</td>
+        <td class="muted">{{.Source}}</td>
+        <td class="muted" title="{{stamp .FirstSeen}}">{{ago .FirstSeen}}</td>
+        <td class="muted" title="{{stamp .LastSeen}}">{{ago .LastSeen}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{end}}

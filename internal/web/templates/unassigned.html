@@ -1,0 +1,22 @@
+{{define "content"}}
+<h1>Unassigned <small>endpoints that need attention</small></h1>
+<p class="lede">These matched a rule but could not be placed: the name refers to a cluster that is not declared (a new cluster or a typo), or no service was captured.</p>
+{{if not .M.Unassigned}}<p class="empty">Nothing to review.</p>{{else}}
+<div class="scroll">
+<table class="plain">
+  <thead><tr><th scope="col">Endpoint</th><th scope="col">Why</th><th scope="col">Rule</th><th scope="col">Source</th><th scope="col">First seen</th></tr></thead>
+  <tbody>
+  {{range .M.Unassigned}}
+    <tr>
+      <td>{{template "chip" .}}</td>
+      <td>{{reason .}}</td>
+      <td class="muted">{{.Rule}}</td>
+      <td class="muted">{{.Source}}</td>
+      <td class="muted" title="{{stamp .FirstSeen}}">{{ago .FirstSeen}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+{{end}}

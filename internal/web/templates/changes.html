@@ -1,0 +1,27 @@
+{{define "content"}}
+{{with .Data}}
+<h1>Changes <small>last {{dur .Window}}</small></h1>
+<p class="toolbar">Window:
+  {{range .Windows}}<a class="seg" href="/changes?window={{dur .}}"{{if eq . $.Data.Window}} aria-current="true"{{end}}>{{dur .}}</a> {{end}}
+</p>
+{{if not .Changes}}<p class="empty">Nothing changed in this window.</p>{{else}}
+<div class="scroll">
+<table class="plain">
+  <thead><tr><th scope="col">When</th><th scope="col">Change</th><th scope="col">Endpoint</th><th scope="col">Service</th><th scope="col">Cluster</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  {{range .Changes}}
+    <tr>
+      <td class="muted" title="{{stamp .At}}">{{ago .At}}</td>
+      <td><span class="badge {{.Kind}}">{{.Kind}}</span></td>
+      <td>{{if eq .Kind "removed"}}<span class="struck">{{.Host}}</span>{{else}}<a class="chip active" href="{{.URL}}" rel="noopener noreferrer">{{.Host}}</a>{{end}}</td>
+      <td>{{if .Service}}{{.ServiceTitle}}{{else}}<span class="none">—</span>{{end}}</td>
+      <td>{{if .Cluster}}{{.Cluster}}{{else}}<span class="none">—</span>{{end}}</td>
+      <td class="muted">{{detail .Detail}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+{{end}}
+{{end}}

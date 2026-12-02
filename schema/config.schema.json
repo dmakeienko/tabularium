@@ -1,0 +1,452 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "description": "Configuration file of Tabularium, a read-only inventory of service endpoints.",
+  "properties": {
+    "categories": {
+      "description": "Display order of categories. Unlisted categories follow alphabetically.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "clusters": {
+      "description": "Declared clusters; they become the columns of the matrix.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "description": "Other names that identify this cluster in hostnames.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dns_owners": {
+            "description": "external-dns owner IDs (txtOwnerId) of this cluster.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ingress_ips": {
+            "description": "Ingress or load-balancer IPs (or CIDRs) of this cluster.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Free-form labels such as type or env. They drive grouping and expectations.",
+            "type": "object"
+          },
+          "name": {
+            "description": "Canonical cluster name.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "retired": {
+            "description": "Retired clusters expect no services and are greyed out.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Short display name. Defaults to name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "expected": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "description": "Services every cluster should have, keyed by the value of the label named in expected_by.",
+      "type": "object"
+    },
+    "expected_by": {
+      "default": "type",
+      "description": "Cluster label whose value selects the expected list.",
+      "type": "string"
+    },
+    "matrix": {
+      "additionalProperties": false,
+      "description": "Matrix view settings.",
+      "properties": {
+        "group_columns_by": {
+          "description": "Cluster labels whose values group the columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "new_window": {
+      "default": "7d",
+      "description": "How long an endpoint carries the new badge.",
+      "examples": [
+        "30s",
+        "5m",
+        "7d"
+      ],
+      "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+      "type": "string"
+    },
+    "overrides": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "add": {
+            "description": "Services to expect in addition.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remove": {
+            "description": "Services not to expect.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Per-cluster changes to the expected list, keyed by cluster name.",
+      "type": "object"
+    },
+    "removed_window": {
+      "default": "7d",
+      "description": "How long a removed endpoint stays visible.",
+      "examples": [
+        "30s",
+        "5m",
+        "7d"
+      ],
+      "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+      "type": "string"
+    },
+    "retention": {
+      "default": "30d",
+      "description": "How long the change log and removed endpoints are kept.",
+      "examples": [
+        "30s",
+        "5m",
+        "7d"
+      ],
+      "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+      "type": "string"
+    },
+    "rules": {
+      "description": "Ordered classification rules; the first match wins.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "include",
+            "description": "exclude drops matching records.",
+            "enum": [
+              "include",
+              "exclude"
+            ],
+            "type": "string"
+          },
+          "cluster_from_evidence": {
+            "description": "Without a cluster in the name, place the endpoint in the cluster found through owner or ingress IP evidence.",
+            "type": "boolean"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Fixed labels (including service, cluster, category) set by this rule. Named groups win over them.",
+            "type": "object"
+          },
+          "match": {
+            "description": "Regular expression (RE2) matched against the full hostname without trailing dot. Named groups become labels.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Rule name, shown in the UI.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "require": {
+            "description": "Evidence conditions that must all hold: owner, ingress_ip or owner_or_ingress_ip. A rule whose conditions fail does not match.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scheme": {
+            "default": "https",
+            "description": "URL scheme of generated endpoints.",
+            "enum": [
+              "https",
+              "http"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "match"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "server": {
+      "additionalProperties": false,
+      "description": "HTTP server settings.",
+      "properties": {
+        "listen": {
+          "default": ":8080",
+          "description": "Address to listen on.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "services": {
+      "description": "Optional service catalog. Services that are not listed get a default entry.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "Other",
+            "description": "Category used for grouping.",
+            "type": "string"
+          },
+          "icon": {
+            "description": "A short text or emoji, or an https URL of an image.",
+            "type": "string"
+          },
+          "key": {
+            "description": "Service key as captured by the rules, lower case.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "Path appended to the endpoint URL, for example /login.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Display name. Defaults to key.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "sources": {
+      "description": "Where endpoint candidates come from.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "interval": {
+            "description": "Refresh interval; defaults to sync.interval.",
+            "examples": [
+              "30s",
+              "5m",
+              "7d"
+            ],
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Source type.",
+            "enum": [
+              "static",
+              "activedirectory"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "ldap": {
+            "additionalProperties": false,
+            "description": "activedirectory: connection settings.",
+            "properties": {
+              "bind_dn": {
+                "description": "DN of a read-only bind account.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "ca_file": {
+                "description": "Extra CA bundle (PEM) added to the system roots. Verification is always on.",
+                "type": "string"
+              },
+              "page_size": {
+                "default": 1000,
+                "description": "Page size of searches.",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "password_env": {
+                "description": "Environment variable that holds the bind password.",
+                "type": "string"
+              },
+              "password_file": {
+                "description": "File that holds the bind password.",
+                "type": "string"
+              },
+              "server_name": {
+                "description": "Override of the name used to verify the server certificate.",
+                "type": "string"
+              },
+              "timeout": {
+                "default": "30s",
+                "description": "Timeout for connecting and for each search.",
+                "examples": [
+                  "30s",
+                  "5m",
+                  "7d"
+                ],
+                "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+                "type": "string"
+              },
+              "urls": {
+                "description": "ldaps:// URLs of domain controllers, tried in order.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "urls",
+              "bind_dn"
+            ],
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique source name.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "partitions": {
+            "description": "activedirectory: DNS partitions to read: domain, forest, legacy. Default: domain and forest.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "zones_exclude": {
+            "description": "activedirectory: glob patterns of zones to skip.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "zones_include": {
+            "description": "activedirectory: glob patterns of zones to read. Default: all zones.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "static": {
+      "description": "Hand-written endpoints, always included. They belong to the static source.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Overrides the catalog category.",
+            "type": "string"
+          },
+          "cluster": {
+            "description": "Declared cluster this endpoint belongs to; empty for shared services.",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra labels.",
+            "type": "object"
+          },
+          "service": {
+            "description": "Service key.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "description": "Full http(s) URL.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "service"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "description": "Where the SQLite database lives.",
+      "properties": {
+        "path": {
+          "default": "tabularium.db",
+          "description": "Path of the SQLite database file.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "sync": {
+      "additionalProperties": false,
+      "description": "Default synchronisation settings.",
+      "properties": {
+        "interval": {
+          "default": "5m",
+          "description": "Default refresh interval of a source.",
+          "examples": [
+            "30s",
+            "5m",
+            "7d"
+          ],
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h|d))+$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "title": {
+      "default": "Tabularium",
+      "description": "Page title shown in the UI.",
+      "type": "string"
+    }
+  },
+  "title": "Tabularium configuration",
+  "type": "object"
+}

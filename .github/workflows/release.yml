@@ -1,0 +1,162 @@
+name: Release
+
+# Called from ci.yml once every check has passed on main.
+#
+# release-please opens a release PR from conventional commits. Merging it
+# creates the tag and the GitHub release; the jobs below then build and
+# publish the binaries and the multi-arch image (signed, with SBOMs) and the
+# Helm chart as an OCI artifact (signed).
+
+on:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.repository }}
+  # A release must never be cancelled halfway through publishing.
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The GitHub App token carries its own permissions, so the job's
+    # GITHUB_TOKEN needs none.
+    permissions: {}
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      # PRs opened with GITHUB_TOKEN don't trigger workflows, so the release
+      # PR would sit without CI. A GitHub App token makes it behave like any
+      # other PR. See docs/release.md.
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Run release-please
+        id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  goreleaser:
+    name: GoReleaser
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # attach archives to the release
+      packages: write   # push the image to ghcr.io
+      id-token: write   # keyless cosign
+    env:
+      TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Clone the code at the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # No QEMU: the Dockerfile has no RUN step, so building the arm64 image
+      # on an amd64 runner executes nothing from the target platform.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Install syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+
+      - name: Release
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ needs.release-please.outputs.tag_name }}
+
+      # Fails the run if what was just published does not verify, instead of
+      # leaving users to find out.
+      - name: Verify the image signature
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          cosign verify "ghcr.io/${owner}/tabularium:${TAG_NAME#v}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/(ci|release)\.yml@refs/heads/main$" \
+            > /dev/null
+
+  helm-publish:
+    name: Publish Helm chart
+    needs: [release-please, goreleaser]
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Clone the code at the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # release-please bumps both fields in the release PR. appVersion is the
+      # chart's default image tag, so a stale value would ship a chart that
+      # deploys the previous release's image.
+      - name: Chart version and appVersion match the release
+        run: |
+          version="${TAG_NAME#v}"
+          chart="$(sed -n 's/^version: *\([^ #]*\).*/\1/p' deploy/helm/tabularium/Chart.yaml)"
+          app="$(sed -n 's/^appVersion: *"\{0,1\}\([^" #]*\).*/\1/p' deploy/helm/tabularium/Chart.yaml)"
+          if [ "$chart" != "$version" ] || [ "$app" != "$version" ]; then
+            echo "::error file=deploy/helm/tabularium/Chart.yaml::version ${chart} / appVersion ${app} do not both match release ${version}"
+            exit 1
+          fi
+
+      - name: Package and push the chart
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "$REGISTRY_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm package deploy/helm/tabularium --destination "$RUNNER_TEMP/chart"
+          helm push "$RUNNER_TEMP/chart/tabularium-${TAG_NAME#v}.tgz" "oci://ghcr.io/${owner}/charts" 2>&1 | tee "$RUNNER_TEMP/push.log"
+          digest="$(grep -oE 'sha256:[0-9a-f]{64}' "$RUNNER_TEMP/push.log" | head -n 1)"
+          [ -n "$digest" ] || { echo "::error::could not read the pushed chart digest"; exit 1; }
+          echo "CHART_REF=ghcr.io/${owner}/charts/tabularium@${digest}" >> "$GITHUB_ENV"
+
+      - name: Sign the chart
+        run: cosign sign --yes "$CHART_REF"

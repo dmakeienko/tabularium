@@ -1,0 +1,38 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+<title>{{.PageTitle}} · {{.Title}}</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">{{.Title}}</a>
+  <nav aria-label="Views">
+    <a href="/"{{if eq .Active "matrix"}} aria-current="page"{{end}}>Matrix{{if .M.MissingAll}} <span class="pill bad" title="Expected services that are missing">{{.M.MissingAll}}</span>{{end}}</a>
+    <a href="/shared"{{if eq .Active "shared"}} aria-current="page"{{end}}>Shared services</a>
+    <a href="/list"{{if eq .Active "list"}} aria-current="page"{{end}}>List</a>
+    <a href="/changes"{{if eq .Active "changes"}} aria-current="page"{{end}}>Changes</a>
+    <a href="/unassigned"{{if eq .Active "unassigned"}} aria-current="page"{{end}}>Unassigned{{if .Unassigned}} <span class="pill warn">{{.Unassigned}}</span>{{end}}</a>
+    <a href="/sources"{{if eq .Active "sources"}} aria-current="page"{{end}}>Sources</a>
+  </nav>
+</header>
+{{range .Problems}}<div class="banner" role="status">{{.}}</div>
+{{end}}
+<main>
+{{template "content" .}}
+</main>
+<footer>
+  Updated {{ago .Snap.At}} · {{len .M.Endpoints}} endpoints · <a href="/api/v1/endpoints">API</a> · Tabularium {{.Version}}
+</footer>
+</body>
+</html>
+{{end}}
+
+{{define "chip"}}<a class="chip {{.State}}" href="{{.Link}}" title="{{.Host}}" rel="noopener noreferrer">{{.Host}}</a>{{if eq .State "new"}} <span class="badge new">new</span>{{end}}{{if eq .State "removed"}} <span class="badge gone">removed {{agoPtr .RemovedAt}}</span>{{end}}{{end}}
+
+{{define "svcname"}}{{if .Icon}}{{if isImage .Icon}}<img class="icon" src="{{.Icon}}" alt="" width="16" height="16">{{else}}<span class="icon" aria-hidden="true">{{.Icon}}</span>{{end}}{{end}}{{end}}

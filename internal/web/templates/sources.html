@@ -1,0 +1,27 @@
+{{define "content"}}
+<h1>Sources <small>sync status</small></h1>
+{{if not .Snap.Sources}}<p class="empty">No sources are configured.</p>{{else}}
+<div class="scroll">
+<table class="plain">
+  <thead><tr><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Last success</th><th scope="col">Every</th><th scope="col">Read time</th><th scope="col">Records</th><th scope="col">Endpoints</th></tr></thead>
+  <tbody>
+  {{range .Snap.Sources}}
+    <tr>
+      <th scope="row">{{.Name}}</th>
+      <td class="muted">{{.Kind}}</td>
+      <td><span class="badge st-{{.State}}">{{.State}}</span></td>
+      <td class="muted">{{if .LastSuccess}}<span title="{{stampPtr .LastSuccess}}">{{agoPtr .LastSuccess}}</span>{{else}}—{{end}}</td>
+      <td class="muted">{{if .Interval}}{{.Interval}}{{else}}—{{end}}</td>
+      <td class="muted">{{if .DurationMS}}{{.DurationMS}} ms{{else}}—{{end}}</td>
+      <td>{{.Records}}</td>
+      <td>{{.Endpoints}}</td>
+    </tr>
+    {{if .LastError}}<tr class="detail"><td colspan="8"><span class="bad-text">{{.LastError}}</span></td></tr>{{end}}
+    {{range .Zones}}{{if .Error}}<tr class="detail"><td colspan="8">Zone <code>{{.Name}}</code>: <span class="bad-text">{{.Error}}</span></td></tr>{{end}}{{end}}
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+<p class="muted">Configuration loaded {{ago .Snap.ConfigLoadedAt}} ({{stamp .Snap.ConfigLoadedAt}}).</p>
+{{end}}

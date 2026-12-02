@@ -1,0 +1,31 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    revive:
+      rules:
+        - name: exported
+          arguments: [checkPrivateReceivers]
+    gosec:
+      excludes:
+        - G304   # the config path and password file come from the operator
+        - G115
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam, gocritic]
+formatters:
+  enable: [gofmt, goimports]

@@ -1,0 +1,55 @@
+# Static-only demo: no external access is needed.
+#   make demo   then open http://localhost:8080
+title: Tabularium demo
+server:
+  listen: 127.0.0.1:8080
+storage:
+  path: tabularium-demo.db
+
+clusters:
+  - {name: prod-k8s-alpha, title: alpha, labels: {type: platform, env: prod}}
+  - {name: prod-k8s-beta, title: beta, labels: {type: platform, env: prod}}
+  - {name: dev-k8s-gamma, title: gamma, labels: {type: shared, env: dev}}
+  - {name: dev-k8s-delta, title: delta, labels: {type: shared, env: dev}}
+  - {name: old-k8s-omega, title: omega, retired: true}
+
+categories: [Platform, Observability, Collaboration]
+services:
+  - {key: argocd, title: Argo CD, category: Platform, icon: "🚀"}
+  - {key: prometheus, title: Prometheus, category: Observability, icon: "📈"}
+  - {key: logs, title: Logs, category: Observability, icon: "📜"}
+  - {key: policy-reporter, title: Policy Reporter, category: Platform, icon: "🛡"}
+  - {key: wiki, title: Wiki, category: Collaboration, icon: "📚"}
+  - {key: tracker, title: Issue tracker, category: Collaboration, icon: "🐞"}
+
+expected_by: type
+expected:
+  platform: [argocd, prometheus, logs, policy-reporter]
+  shared: [argocd, prometheus, policy-reporter]
+overrides:
+  dev-k8s-delta: {remove: [policy-reporter]}
+
+matrix:
+  group_columns_by: [type, env]
+
+sources:
+  - {name: manual, kind: static}
+
+static:
+  - {url: "https://argocd.alpha.example.com", service: argocd, cluster: prod-k8s-alpha}
+  - {url: "https://prometheus.alpha.example.com", service: prometheus, cluster: prod-k8s-alpha}
+  - {url: "https://logs.alpha.example.com", service: logs, cluster: prod-k8s-alpha}
+  - {url: "https://policy.alpha.example.com", service: policy-reporter, cluster: prod-k8s-alpha}
+  - {url: "https://argocd.beta.example.com", service: argocd, cluster: prod-k8s-beta}
+  - {url: "https://prometheus.beta.example.com", service: prometheus, cluster: prod-k8s-beta}
+  # logs and policy-reporter are missing on beta: the matrix highlights them.
+  - {url: "https://argocd.gamma.example.com", service: argocd, cluster: dev-k8s-gamma}
+  - {url: "https://prometheus.gamma.example.com", service: prometheus, cluster: dev-k8s-gamma}
+  - {url: "https://policy.gamma.example.com", service: policy-reporter, cluster: dev-k8s-gamma}
+  - {url: "https://argocd.delta.example.com", service: argocd, cluster: dev-k8s-delta}
+  - {url: "https://prometheus.delta.example.com", service: prometheus, cluster: dev-k8s-delta}
+  # Shared services have no cluster.
+  - {url: "https://wiki.example.com", service: wiki}
+  - {url: "https://tracker.example.com", service: tracker}
+  # An unknown cluster lands in the Unassigned view.
+  - {url: "https://argocd.epsilon.example.com", service: argocd, cluster: prod-k8s-epsilon}

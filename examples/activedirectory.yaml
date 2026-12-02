@@ -1,0 +1,74 @@
+# A complete example that reads AD-integrated DNS over LDAPS and classifies
+# hostnames by rule. All names and addresses are placeholders.
+title: Service inventory
+server:
+  listen: ":8080"
+storage:
+  path: /data/tabularium.db
+
+sync:
+  interval: 5m
+new_window: 7d
+removed_window: 7d
+retention: 30d
+
+clusters:
+  - name: prod-k8s-alpha
+    labels: {type: platform, env: prod}
+    aliases: [alpha]
+    dns_owners: [prod-alpha]          # external-dns txtOwnerId
+  - name: shared-k8s-beta
+    labels: {type: shared, env: prod}
+    ingress_ips: [192.0.2.10]         # clusters without external-dns are recognised by load-balancer IP
+  - name: cloud-eks
+    labels: {type: platform, env: prod}
+    aliases: [eks]
+    dns_owners: [prod-eks]
+  - name: old-k8s-omega
+    retired: true
+
+categories: [Platform, Observability, Collaboration]
+services:
+  - {key: argocd, title: Argo CD, category: Platform}
+  - {key: prometheus, title: Prometheus, category: Observability}
+  - {key: logs, title: Logs, category: Observability}
+  - {key: policy-reporter, title: Policy Reporter, category: Platform}
+
+expected_by: type
+expected:
+  platform: [argocd, prometheus, logs, policy-reporter]
+  shared: [argocd, prometheus, policy-reporter]
+
+matrix:
+  group_columns_by: [type, env]
+
+sources:
+  - name: corp-ad
+    kind: activedirectory
+    zones_include: ["example.com."]
+    zones_exclude: ["_msdcs.example.com."]
+    partitions: [domain, forest]
+    ldap:
+      urls: ["ldaps://dc1.example.com:636", "ldaps://dc2.example.com:636"]
+      bind_dn: "CN=svc-reader,OU=ServiceAccounts,DC=example,DC=com"
+      password_file: /secrets/ad-password   # or password_env: AD_PASSWORD
+      # ca_file: /etc/ssl/ad-ca.pem         # added to the system roots; verification is always on
+  - name: manual
+    kind: static
+
+# Rules run in order and the first match wins. Put exclusions first.
+rules:
+  - name: drop-test
+    match: '^(test|tmp)-'
+    action: exclude
+  - name: per-cluster-tool          # <cluster>-<service>.example.com
+    match: '^(?P<cluster>[a-z]+-k8s-[a-z]+)-(?P<service>[a-z0-9-]+)\.example\.com$'
+  - name: global-owned              # <name>.example.com, only when external-dns or a cluster IP ties it to a cluster
+    match: '^(?P<service>[a-z0-9-]+)\.example\.com$'
+    require: [owner_or_ingress_ip]
+  - name: cloud-tool                # <alias>-<service>.internal.example.net
+    match: '^(?P<cluster>[a-z]+)-(?P<service>[a-z0-9-]+)\.internal\.example\.net$'
+
+static:
+  - {url: "https://wiki.example.com", service: wiki, category: Collaboration}
+  - {url: "https://argocd.eks.example.net", service: argocd, cluster: cloud-eks}
