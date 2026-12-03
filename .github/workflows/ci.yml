@@ -86,10 +86,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run govulncheck
-        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+      # Not golang/govulncheck-action: it defaults to the newest Go, which
+      # overrides go.mod and makes setup-go warn about the conflict.
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   workflows:
     name: Workflow lint

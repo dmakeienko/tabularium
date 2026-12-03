@@ -15,7 +15,7 @@
         { "type": "docs", "section": "Documentation" },
         { "type": "build", "section": "Build System" },
         { "type": "ci", "section": "CI/CD" },
-        { "type": "chore", "section": "Chores", "hidden": true },
+        { "type": "chore", "section": "Chores" },
         { "type": "test", "section": "Tests", "hidden": true }
       ],
       "extra-files": [
