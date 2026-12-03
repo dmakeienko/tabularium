@@ -2,10 +2,14 @@ apiVersion: v2
 name: tabularium
 description: Read-only inventory of service endpoints across many Kubernetes clusters.
 type: application
-version: 0.1.0 # x-release-please-version
-appVersion: "0.1.0" # x-release-please-version
+version: 0.1.1
+appVersion: 0.1.1
 home: https://github.com/dmakeienko/tabularium
 sources:
   - https://github.com/dmakeienko/tabularium
-keywords: [inventory, dns, endpoints, service-catalog]
-kubeVersion: ">=1.27.0-0"
+keywords:
+  - inventory
+  - dns
+  - endpoints
+  - service-catalog
+kubeVersion: '>=1.27.0-0'

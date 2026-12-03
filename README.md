@@ -38,7 +38,7 @@ published with each release:
 
 <!-- x-release-please-start-version -->
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/dmakeienko/tabularium/v0.1.0/schema/config.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/dmakeienko/tabularium/v0.1.1/schema/config.schema.json
 ```
 <!-- x-release-please-end -->
 
